@@ -103,71 +103,83 @@ public:
     /// Copy constructor
     iterator_type (const iterator_type& other)
       : target (other.target)
+      , at_end (other.at_end)
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
         new (&objit) obj_iter (other.objit);
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         new (&arrit) arr_iter (other.arrit);
-      else
-        at_end = other.at_end;
     }
 
+#ifdef _DEBUG
     /// Destructor
     ~iterator_type ()
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
         (&objit)->~obj_iter ();
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         (&arrit)->~arr_iter ();
     }
+    /// Assignment operator
+    iterator_type operator= (const iterator_type& other)
+    {
+      target = other.target;
+      at_end = other.at_end;
+      if (target->t == type::object)
+        objit = other.objit;
+      else if (target->t == type::array)
+        arrit = other.arrit;
+      return *this;
+    }
+#endif
 
-    /// Dereference value
+    /// De-reference value
     reference operator* () const
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
       {
-        if (objit == target.obj.end ())
+        if (objit == target->obj.end ())
           mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
         return *objit->second;
       }
-      else if (target.t == type::array)
+      else if (target->t == type::array)
       {
-        if (arrit == target.arr.end ())
+        if (arrit == target->arr.end ())
           mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
         return **arrit;
       }
       else if (at_end)
         mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
 
-      return const_cast<json::node&> (target);
+      return const_cast<json::node&> (*target);
     }
 
     /// Value pointer
     pointer operator->() const
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
       {
-        if (objit == target.obj.end ())
+        if (objit == target->obj.end ())
           mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
         return objit->second.get ();
       }
-      else if (target.t == type::array)
+      else if (target->t == type::array)
       {
-        if (arrit == target.arr.end ())
+        if (arrit == target->arr.end ())
           mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
         return arrit->get ();
       }
       else if (at_end)
         mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
-      return const_cast<json::node*> (&target);
+      return const_cast<json::node*> (target);
     }
 
     /// Object name
     const std::string& name () const
     {
-      if (target.t != type::object)
+      if (target->t != type::object)
         mlib::erc (ERR_JSON_ITERTYPE, Errors()).raise ();
-      if (objit == target.obj.end ())
+      if (objit == target->obj.end ())
         mlib::erc (ERR_JSON_ITERPOS, Errors()).raise ();
       return objit->first;
     }
@@ -176,9 +188,9 @@ public:
     iterator_type<C_> operator++ (int)
     {
       iterator_type<C_> tmp = *this;
-      if (target.t == type::object)
+      if (target->t == type::object)
         objit.operator++ ();
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         arrit.operator++ ();
       else if (!at_end)
         at_end = true;
@@ -190,9 +202,9 @@ public:
     /// Increment operator (prefix)
     iterator_type<C_>& operator++ ()
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
         objit.operator++ ();
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         arrit.operator++ ();
       else if (!at_end)
         at_end = true;
@@ -206,9 +218,9 @@ public:
     iterator_type<C_> operator-- (int)
     {
       iterator_type<C_> tmp = *this;
-      if (target.t == type::object)
+      if (target->t == type::object)
         objit.operator-- ();
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         arrit.operator-- ();
       else if (at_end)
         at_end = false;
@@ -220,9 +232,9 @@ public:
     /// Decrement operator (prefix)
     iterator_type<C_> operator-- ()
     {
-      if (target.t == type::object)
+      if (target->t == type::object)
         objit.operator-- ();
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         arrit.operator-- ();
       else if (at_end)
         at_end = false;
@@ -234,11 +246,11 @@ public:
     /// Equality operator
     bool operator== (const iterator_type<C_>& other) const
     {
-      if (&target != &other.target)
+      if (target != other.target)
         return false;
-      else if (target.t == type::object)
+      else if (target->t == type::object)
         return (objit == other.objit);
-      else if (target.t == type::array)
+      else if (target->t == type::array)
         return (arrit == other.arrit);
       else
         return (at_end == other.at_end);
@@ -251,17 +263,17 @@ public:
     }
 
   private:
-    iterator_type (const node& n, bool end)
+    iterator_type (const node* n, bool end)
       : target (n)
       , at_end (end)
     {}
 
-    iterator_type (const node& n, const arr_iter& it)
+    iterator_type (const node* n, const arr_iter& it)
       : target (n)
       , arrit (it)
     {}
 
-    iterator_type (const node& n, const obj_iter& it)
+    iterator_type (const node* n, const obj_iter& it)
       : target (n)
       , objit (it)
     {}
@@ -272,7 +284,7 @@ public:
       bool at_end;
     };
 
-    const node& target;
+    const node* target;
     friend class node;
   };
 
@@ -354,8 +366,10 @@ public:
 
   const_iterator begin () const;
   iterator begin ();
+  const_iterator cbegin () const;
   const_iterator end () const;
   iterator end ();
+  const_iterator cend () const;
 
   //(in)equality operators
   bool operator== (const node& other) const;
@@ -449,44 +463,56 @@ node::node (const T& t, decltype (&T::to_json)*)
 inline node::const_iterator node::begin () const
 {
   if (t == type::object)
-    return const_iterator (*this, obj.begin ());
+    return const_iterator (this, obj.begin ());
   else if (t == type::array)
-    return const_iterator (*this, arr.begin ());
+    return const_iterator (this, arr.begin ());
   else
-    return const_iterator (*this, false);
+    return const_iterator (this, false);
+}
+
+/// Begin iterator (const variant)
+inline node::const_iterator node::cbegin () const
+{
+  return begin ();
 }
 
 /// Begin iterator (non-const variant)
 inline node::iterator node::begin ()
 {
   if (t == type::object)
-    return iterator (*this, obj.begin ());
+    return iterator (this, obj.begin ());
   else if (t == type::array)
-    return iterator (*this, arr.begin ());
+    return iterator (this, arr.begin ());
   else
-    return iterator (*this, false);
+    return iterator (this, false);
 }
 
 /// End iterator (const variant)
 inline node::const_iterator node::end () const
 {
   if (t == type::object)
-    return const_iterator (*this, obj.end ());
+    return const_iterator (this, obj.end ());
   else if (t == type::array)
-    return const_iterator (*this, arr.end ());
+    return const_iterator (this, arr.end ());
   else
-    return const_iterator (*this, true);
+    return const_iterator (this, true);
+}
+
+/// End iterator (const variant)
+inline node::const_iterator node::cend () const
+{
+  return end ();
 }
 
 /// End iterator (non-const variant)
 inline node::iterator node::end ()
 {
   if (t == type::object)
-    return iterator (*this, obj.end ());
+    return iterator (this, obj.end ());
   else if (t == type::array)
-    return iterator (*this, arr.end ());
+    return iterator (this, arr.end ());
   else
-    return iterator (*this, true);
+    return iterator (this, true);
 }
 
 /// Return node value as a string (if possible)
