@@ -696,6 +696,31 @@ TEST (object_search)
   CHECK (r->to_bool ());
 }
 
+TEST (find_algorithm)
+{
+  string in = R"({
+  "encoding" : "UTF-8",
+  "plug-ins" : [
+    "python",
+      "c++",
+      "ruby"
+  ] ,
+  "indent" : { "length" : 3, "use_space" : true }})";
+  json::node n;
+  n.read (in);
+
+  json::node s ("stuff");
+  auto ptr = std::find (n.begin (), n.end (), s);
+  CHECK (n.end () == ptr);
+
+  auto cptr = std::find (n.cbegin (), n.cend (), s);
+  CHECK (n.cend () == cptr);
+
+  s = *(--n.end ());
+  ptr = std::find (n.begin (), n.end (), s);
+  CHECK_EQUAL (s, *ptr);
+}
+
 TEST (array_search)
 {
   string in = R"([
