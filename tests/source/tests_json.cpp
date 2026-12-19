@@ -691,7 +691,7 @@ TEST (object_search)
   json::node n;
   n.read (in);
 
-  auto r = n.search_key ("use_space");
+  auto r = n.find ("use_space");
   CHECK (r);
   CHECK (r->to_bool ());
 }
@@ -748,10 +748,75 @@ TEST (array_search)
   json::node n;
   n.read (in);
 
-  auto r = n.search_key ("City");
+  auto r = n.find ("City");
   CHECK (r);
   CHECK (r->to_str () == "SAN FRANCISCO");
 }
+
+TEST (find_if)
+{
+// find_if algorithm 
+  string in = R"([
+        [1, 2, 3],
+        {"CA":
+          [{
+             "precision": "zip",
+             "Latitude":  37.7668,
+             "Longitude": -122.3959,
+             "Address":   "",
+             "City":      "SAN FRANCISCO",
+             "State":     "CA",
+             "Zip":       "94107",
+             "Country":   "US"
+          },
+          {
+             "precision": "zip",
+             "Latitude":  37.371991,
+             "Longitude": -122.026020,
+             "Address":   "",
+             "City":      "SUNNYVALE",
+             "State":     "CA",
+             "Zip":       "94085",
+             "Country":   "US"
+          }]},
+         {"NY":
+           [{
+              "City":     "New York",
+              "State":    "NY",
+              "Country":  "US",
+              "Zip":      10282  
+            },
+            {
+              "City":     "Albany",
+              "State":    "NY",
+              "Country":  "US",
+              "Zip":      12211
+            }]}
+      ])";
+  json::node n;
+  n.read (in);
+
+  int zip = 10282;
+  int calls = 0;
+  auto pred = [&zip, &calls] (const json::node& p) {
+      ++calls;
+      return p.has("Zip") && p["Zip"].to_num () == zip;
+    };
+
+  //shallow search
+  auto r = std::find_if (n.begin (), n.end (), pred);
+  CHECK (r == n.end());
+  CHECK_EQUAL (3, calls);
+
+  //deep search now
+  calls = 0;
+  auto ptr = n.find_if (pred);
+  CHECK (ptr != nullptr);
+  CHECK_EQUAL ("New York", (*ptr)["City"].to_str());
+  CHECK_EQUAL (28, calls);
+}
+
+
 TEST (StreamRead)
 {
   string in1 = R"({

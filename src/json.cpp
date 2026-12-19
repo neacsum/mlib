@@ -346,49 +346,19 @@ void node::erase (const std::string& name)
   }
 }
 
+///@{
 /*!
-   If node is an object and has a child with the given name, returns 
-   a pointer to child node. Otherwise returns `nullptr`
-*/
-const node* node::find (const std::string& name) const
-{
-  if (t != type::object)
-    return nullptr;
-  auto n = obj.find (name);
-  if (n != obj.end ())
-    return &*n->second;
-  else
-    return nullptr;
-}
-
-/*!
-   If node is an object and has a child with the given key name, returns
-   a pointer to child node. Otherwise returns `nullptr`
+   If node is an object or array and has a child with the given key name,
+   returns a pointer to child node. Otherwise returns `nullptr`
 */
 node* node::find (const std::string& name)
-{
-  if (t != type::object)
-    return nullptr;
-  auto n = obj.find (name);
-  if (n != obj.end ())
-    return &*n->second;
-  else
-    return nullptr;
-}
-
-/*!
-  Search all descendant nodes for the given key name.
-  \param name key name
-  \return pointer to descendant node or `nullptr` if not found
-*/
-node* node::search_key (const std::string& name)
 {
   node* ret = nullptr;
   if (t == type::array)
   {
     for (auto& n : arr)
     {
-      auto ret = n->search_key (name);
+      ret = n->find (name);
       if (ret)
         return ret;
     }
@@ -400,13 +370,19 @@ node* node::search_key (const std::string& name)
       if (n.first == name)
         return n.second.get ();
       else if (n.second->t == type::array || n.second->t == type::object)
-        ret = n.second->search_key (name);
+        ret = n.second->find (name);
       if (ret)
         return ret;
     }
   }
   return nullptr;
 }
+
+const node* node::find (const std::string& name) const
+{
+  return const_cast<node*> (this)->find (name);
+}
+///@}
 
 // Parsing helper functions ---------------------------------------------------
 

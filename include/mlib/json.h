@@ -384,8 +384,13 @@ public:
   bool has (const std::string& name) const;
   const node* find (const std::string& name) const;
   node* find (const std::string& name);
-  node* search_key (const std::string& name);
-  const node* search_key (const std::string& name) const;
+
+  template <typename P>
+  const node* find_if (P pr) const;
+
+  template <typename P>
+  node* find_if (P pr);
+
 
   void erase (const std::string& name);
   void clear (type t = type::null);
@@ -397,6 +402,9 @@ public:
 private:
   mlib::erc write (std::ostream& os, int flags, int spaces, int level,
                    const std::string_view format) const;
+  template <typename P>
+  const node* fif_helper (P pr) const;
+
   type t;
   union {
     nodes_map obj;
@@ -457,6 +465,51 @@ node::node (const T& t, decltype (&T::to_json)*)
 {
   new (&obj) nodes_map ();
   t.to_json (*this);
+}
+///@{
+/*!
+   Deep search for a node matching a predicate
+
+   \param pr  Unary predicate
+   \return    pointer to first node that matches the predicate or `nullptr` if
+              no node was found
+*/
+template <typename P>
+inline const node* node::find_if (P pr) const
+{
+  return fif_helper (pr);
+}
+
+template <typename P>
+inline node* node::find_if (P pr)
+{
+  return const_cast<node*>(fif_helper (pr));
+}
+///@}
+
+template <typename P>
+const node* node::fif_helper (P pr) const
+{
+  const node* ret = nullptr;
+  if (pr (*this))
+    return this;
+  else if (t == type::array)
+  {
+    for (auto& n : arr)
+    {
+      if ((ret = n->fif_helper (pr)) != nullptr)
+        break;
+    }
+  }
+  else if (t == type::object)
+  {
+    for (auto& n : obj)
+    {
+      if ((ret = n.second->find_if (pr)) != nullptr)
+        break;
+    }
+  }
+  return ret;
 }
 
 /// Begin iterator (const variant)
@@ -647,16 +700,6 @@ inline node& node::at (size_t index)
   return const_cast<node&> (static_cast<const node&> (*this).at (index));
 }
 
-/*!
-  Search all descendant nodes for the given key name.
-  \param name key name
-  \return pointer to descendant node or `nullptr` if not found
-*/
-inline
-const node* node::search_key (const std::string& name) const
-{
-  return const_cast<node*>(this)->search_key(name);
-}
 
 /// \cond not_documented
 struct omanip
