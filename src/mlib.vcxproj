@@ -261,6 +261,9 @@
     <ClCompile Include="utils.cpp" />
     <ClCompile Include="wtimer.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="mlib.licenseheader" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
